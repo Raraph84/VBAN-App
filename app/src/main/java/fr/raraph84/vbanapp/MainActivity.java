@@ -1,5 +1,8 @@
 package fr.raraph84.vbanapp;
 
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.os.Bundle;
 import android.util.Log;
 import androidx.activity.EdgeToEdge;
@@ -36,6 +39,9 @@ public class MainActivity extends AppCompatActivity {
         });
 
         new Thread(() -> {
+            AudioTrack track = new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(44100).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()).setBufferSizeInBytes(4096).setTransferMode(AudioTrack.MODE_STREAM).build();
+            track.play();
+
             try (DatagramSocket socket = new DatagramSocket(PORT)) {
                 byte[] buffer = new byte[1500];
                 while (true) {
@@ -56,7 +62,7 @@ public class MainActivity extends AppCompatActivity {
                         pcm[i] = (short) ((data[HEADER_SIZE + i * BYTES_PER_SAMPLE] & 0xFF) | (data[HEADER_SIZE + i * BYTES_PER_SAMPLE + 1] << 8));
                     }
 
-                    Log.d("VBAN", "parsed " + samples + " samples");
+                    track.write(pcm, 0, samples);
                 }
             } catch (Exception e) {
                 Log.e("VBAN", "error", e);
