@@ -17,15 +17,6 @@ import java.net.DatagramSocket;
 public class MainActivity extends AppCompatActivity {
 
     private static final int PORT = 6980;
-    private static final int HEADER_SIZE = 28;
-    private static final int OFFSET_FORMAT_SR = 4;
-    private static final int OFFSET_FORMAT_NBS = 5;
-    private static final int OFFSET_FORMAT_NBC = 6;
-    private static final int OFFSET_FORMAT_BIT = 7;
-    private static final int SR_44100 = 16;
-    private static final int CHANNELS_STEREO = 1;
-    private static final int PCM_16BIT = 1;
-    private static final int BYTES_PER_SAMPLE = 2;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,7 +30,12 @@ public class MainActivity extends AppCompatActivity {
         });
 
         new Thread(() -> {
-            AudioTrack track = new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(44100).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()).setBufferSizeInBytes(4096).setTransferMode(AudioTrack.MODE_STREAM).build();
+            AudioTrack track = new AudioTrack.Builder().setAudioAttributes(
+                            new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(
+                            new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(44100)
+                                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()).setBufferSizeInBytes(4096)
+                    .setTransferMode(AudioTrack.MODE_STREAM).build();
             track.play();
 
             try (DatagramSocket socket = new DatagramSocket(PORT)) {
@@ -48,21 +44,18 @@ public class MainActivity extends AppCompatActivity {
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                     socket.receive(packet);
 
-                    byte[] data = packet.getData();
-                    int len = packet.getLength();
-                    if (len < HEADER_SIZE || data[0] != 'V' || data[1] != 'B' || data[2] != 'A' || data[3] != 'N')
-                        continue;
-                    if (data[OFFSET_FORMAT_SR] != SR_44100 || data[OFFSET_FORMAT_NBC] != CHANNELS_STEREO || data[OFFSET_FORMAT_BIT] != PCM_16BIT)
+                    VbanPacket vban = VbanPacket.deserialize(packet.getData(), packet.getLength());
+                    if (vban == null) continue;
+                    if (vban.protocol != VbanPacket.Protocol.AUDIO || vban.codec != VbanPacket.Codec.PCM) continue;
+                    if (vban.sampleRate != VbanPacket.SampleRate.SR_44100 || vban.channels != 2 || vban.bitResolution != VbanPacket.BitResolution.INT_16)
                         continue;
 
-                    int samples = ((data[OFFSET_FORMAT_NBS] & 0xFF) + 1) * 2;
-                    if (len < HEADER_SIZE + samples * BYTES_PER_SAMPLE) continue;
-                    short[] pcm = new short[samples];
-                    for (int i = 0; i < samples; i++) {
-                        pcm[i] = (short) ((data[HEADER_SIZE + i * BYTES_PER_SAMPLE] & 0xFF) | (data[HEADER_SIZE + i * BYTES_PER_SAMPLE + 1] << 8));
+                    short[] pcm = new short[vban.audioData.length / 2];
+                    for (int i = 0; i < pcm.length; i++) {
+                        pcm[i] = (short) ((vban.audioData[i * 2] & 0xFF) | (vban.audioData[i * 2 + 1] << 8));
                     }
 
-                    track.write(pcm, 0, samples);
+                    track.write(pcm, 0, pcm.length);
                 }
             } catch (Exception e) {
                 Log.e("VBAN", "error", e);
