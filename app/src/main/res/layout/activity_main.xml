@@ -1,22 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<ScrollView
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
         xmlns:app="http://schemas.android.com/apk/res-auto"
         android:id="@+id/main"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:fillViewport="true"
         tools:context=".MainActivity">
+    <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
     <com.google.android.material.card.MaterialCardView
             android:layout_width="320dp"
             android:layout_height="wrap_content"
-            android:layout_margin="24dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:cardElevation="2dp">
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -40,7 +42,7 @@
                         android:text="@string/port"
                         android:textColor="?android:attr/textColorSecondary"/>
                 <EditText
-                        android:id="@+id/port"
+                        android:id="@+id/receive_port"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -62,7 +64,7 @@
                             android:text="@string/source"
                             android:textColor="?android:attr/textColorSecondary"/>
                     <TextView
-                            android:id="@+id/info_source"
+                            android:id="@+id/receive_info_source"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -80,7 +82,7 @@
                             android:text="@string/stream"
                             android:textColor="?android:attr/textColorSecondary"/>
                     <TextView
-                            android:id="@+id/info_stream"
+                            android:id="@+id/receive_info_stream"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -98,7 +100,7 @@
                             android:text="@string/encoding"
                             android:textColor="?android:attr/textColorSecondary"/>
                     <TextView
-                            android:id="@+id/info_encoding"
+                            android:id="@+id/receive_info_encoding"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -116,7 +118,7 @@
                             android:text="@string/sample_rate"
                             android:textColor="?android:attr/textColorSecondary"/>
                     <TextView
-                            android:id="@+id/info_sample_rate"
+                            android:id="@+id/receive_info_sample_rate"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -134,7 +136,7 @@
                             android:text="@string/channels"
                             android:textColor="?android:attr/textColorSecondary"/>
                     <TextView
-                            android:id="@+id/info_channels"
+                            android:id="@+id/receive_info_channels"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -144,12 +146,74 @@
                 </LinearLayout>
             </LinearLayout>
             <Button
-                    android:id="@+id/toggle"
+                    android:id="@+id/receive_toggle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/start_listening"/>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <com.google.android.material.card.MaterialCardView
+            android:layout_width="320dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp">
+        <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/transmission_title"
+                    android:textSize="18sp"
+                    android:textStyle="bold"/>
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                <TextView
+                        android:layout_width="96dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ip"
+                        android:textColor="?android:attr/textColorSecondary"/>
+                <EditText
+                        android:id="@+id/send_ip"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:inputType="text"
+                        android:maxLength="15"/>
+            </LinearLayout>
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                <TextView
+                        android:layout_width="96dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/port"
+                        android:textColor="?android:attr/textColorSecondary"/>
+                <EditText
+                        android:id="@+id/send_port"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:inputType="number"
+                        android:maxLength="5"/>
+            </LinearLayout>
+            <Button
+                    android:id="@+id/send_toggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/start_sending"/>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>

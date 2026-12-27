@@ -2,7 +2,6 @@ package fr.raraph84.vbanapp;
 
 import android.Manifest;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,9 +19,10 @@ import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
     private static MainActivity instance;
-    private static boolean lastRunning;
+    private static boolean lastReceivingRunning;
     private static VbanPacket lastPacket;
     private static String lastSource;
+    private static boolean lastSendingRunning;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,8 +31,8 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
 
@@ -40,15 +40,18 @@ public class MainActivity extends AppCompatActivity {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
 
-        ((EditText) findViewById(R.id.port)).setText(String.valueOf(
+        ((EditText) findViewById(R.id.receive_port)).setText(String.valueOf(
                 getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", VbanService.DEFAULT_PORT)));
+        ((EditText) findViewById(R.id.send_ip)).setText(
+                getSharedPreferences("vban", MODE_PRIVATE).getString("sendIp", ""));
+        ((EditText) findViewById(R.id.send_port)).setText(String.valueOf(
+                getSharedPreferences("vban", MODE_PRIVATE).getInt("sendPort", VbanService.DEFAULT_PORT)));
 
-        Button toggle = findViewById(R.id.toggle);
         render();
-        toggle.setOnClickListener(v -> {
-            if (lastRunning) stopService(new Intent(this, VbanService.class));
+        findViewById(R.id.receive_toggle).setOnClickListener(v -> {
+            if (lastReceivingRunning) stopService(new Intent(this, VbanService.class));
             else {
-                String text = ((EditText) findViewById(R.id.port)).getText().toString();
+                String text = ((EditText) findViewById(R.id.receive_port)).getText().toString();
                 int port = text.isEmpty() ? 0 : Integer.parseInt(text);
                 if (port < 1 || port > 65535) {
                     Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
@@ -56,6 +59,29 @@ public class MainActivity extends AppCompatActivity {
                 }
                 getSharedPreferences("vban", MODE_PRIVATE).edit().putInt("receivePort", port).apply();
                 ContextCompat.startForegroundService(this, new Intent(this, VbanService.class));
+            }
+        });
+
+        findViewById(R.id.send_toggle).setOnClickListener(v -> {
+            if (lastSendingRunning) {
+                lastSendingRunning = false;
+                render();
+            } else {
+                String ip = ((EditText) findViewById(R.id.send_ip)).getText().toString();
+                String text = ((EditText) findViewById(R.id.send_port)).getText().toString();
+                int port = text.isEmpty() ? 0 : Integer.parseInt(text);
+                if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+                    Toast.makeText(this, R.string.invalid_ip, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (port < 1 || port > 65535) {
+                    Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                getSharedPreferences("vban", MODE_PRIVATE).edit().putString("sendIp", ip).putInt("sendPort", port)
+                        .apply();
+                lastSendingRunning = true;
+                render();
             }
         });
     }
@@ -69,8 +95,8 @@ public class MainActivity extends AppCompatActivity {
         boolean samePacket = packet == null ? lastPacket == null : lastPacket != null && source.equals(
                 lastSource) && lastPacket.sampleRate == packet.sampleRate && lastPacket.channels == packet.channels && lastPacket.bitResolution == packet.bitResolution && lastPacket.streamName.equals(
                 packet.streamName);
-        if (running == lastRunning && samePacket) return;
-        lastRunning = running;
+        if (running == lastReceivingRunning && samePacket) return;
+        lastReceivingRunning = running;
         lastPacket = packet;
         lastSource = source;
         render();
@@ -79,18 +105,22 @@ public class MainActivity extends AppCompatActivity {
     private static void render() {
         if (instance == null) return;
         instance.runOnUiThread(() -> {
-            ((EditText) instance.findViewById(R.id.port)).setEnabled(!lastRunning);
-            ((Button) instance.findViewById(R.id.toggle)).setText(
-                    lastRunning ? R.string.stop_listening : R.string.start_listening);
-            ((TextView) instance.findViewById(R.id.info_source)).setText(lastPacket == null ? "-" : lastSource);
-            ((TextView) instance.findViewById(R.id.info_stream)).setText(
+            instance.findViewById(R.id.receive_port).setEnabled(!lastReceivingRunning);
+            ((Button) instance.findViewById(R.id.receive_toggle)).setText(
+                    lastReceivingRunning ? R.string.stop_listening : R.string.start_listening);
+            ((TextView) instance.findViewById(R.id.receive_info_source)).setText(lastPacket == null ? "-" : lastSource);
+            ((TextView) instance.findViewById(R.id.receive_info_stream)).setText(
                     lastPacket == null ? "-" : lastPacket.streamName);
-            ((TextView) instance.findViewById(R.id.info_encoding)).setText(
+            ((TextView) instance.findViewById(R.id.receive_info_encoding)).setText(
                     lastPacket == null ? "-" : lastPacket.bitResolution.name());
-            ((TextView) instance.findViewById(R.id.info_sample_rate)).setText(
+            ((TextView) instance.findViewById(R.id.receive_info_sample_rate)).setText(
                     lastPacket == null ? "-" : lastPacket.sampleRate.hz + " Hz");
-            ((TextView) instance.findViewById(R.id.info_channels)).setText(
+            ((TextView) instance.findViewById(R.id.receive_info_channels)).setText(
                     lastPacket == null ? "-" : String.valueOf(lastPacket.channels));
+            instance.findViewById(R.id.send_ip).setEnabled(!lastSendingRunning);
+            instance.findViewById(R.id.send_port).setEnabled(!lastSendingRunning);
+            ((Button) instance.findViewById(R.id.send_toggle)).setText(
+                    lastSendingRunning ? R.string.stop_sending : R.string.start_sending);
         });
     }
 
