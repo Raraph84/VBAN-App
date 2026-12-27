@@ -1,11 +1,19 @@
 package fr.raraph84.vbanapp;
 
+import android.Manifest;
 import android.app.*;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 
 public class VbanSendService extends Service {
+    private AudioRecord record;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -22,6 +30,36 @@ public class VbanSendService extends Service {
                         PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).setOngoing(true)
                 .build());
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            stopSelf();
+            return;
+        }
+
+        int bufferSize = AudioRecord.getMinBufferSize(48000, AudioFormat.CHANNEL_IN_STEREO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        record = new AudioRecord(MediaRecorder.AudioSource.MIC, 48000, AudioFormat.CHANNEL_IN_STEREO,
+                AudioFormat.ENCODING_PCM_16BIT, bufferSize);
+        record.startRecording();
+
+        new Thread(() -> {
+            byte[] buffer = new byte[bufferSize];
+            long frameNumber = 0;
+            while (record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                int read = record.read(buffer, 0, buffer.length);
+                if (read <= 0) continue;
+                for (int offset = 0; offset < read; offset += 1024) {
+                    int length = Math.min(1024, read - offset);
+                    byte[] audioData = new byte[length];
+                    System.arraycopy(buffer, offset, audioData, 0, length);
+                    VbanPacket packet = new VbanPacket(VbanPacket.SampleRate.SR_48000, length / 4, 2,
+                            VbanPacket.BitResolution.INT_16, VbanPacket.Protocol.AUDIO, VbanPacket.Codec.PCM,
+                            "VBAN-App", frameNumber++, audioData);
+                    byte[] serialized = packet.serialize();
+                    Log.d("VBAN", "Serialized packet (" + serialized.length + " bytes)");
+                }
+            }
+        }).start();
     }
 
     @Override
@@ -33,6 +71,10 @@ public class VbanSendService extends Service {
     public void onDestroy() {
         super.onDestroy();
         MainActivity.updateSender(false);
+        if (record != null) {
+            record.stop();
+            record.release();
+        }
     }
 
     @Override

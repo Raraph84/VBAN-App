@@ -19,7 +19,7 @@ public class VbanPacket {
     public final long frameNumber;
     public final byte[] audioData;
 
-    private VbanPacket(SampleRate sampleRate, int samplesPerFrame, int channels, BitResolution bitResolution, Protocol protocol, Codec codec, String streamName, long frameNumber, byte[] audioData) {
+    public VbanPacket(SampleRate sampleRate, int samplesPerFrame, int channels, BitResolution bitResolution, Protocol protocol, Codec codec, String streamName, long frameNumber, byte[] audioData) {
         this.sampleRate = sampleRate;
         this.samplesPerFrame = samplesPerFrame;
         this.channels = channels;
@@ -29,6 +29,23 @@ public class VbanPacket {
         this.streamName = streamName;
         this.frameNumber = frameNumber;
         this.audioData = audioData;
+    }
+
+    public byte[] serialize() {
+        byte[] data = new byte[HEADER_SIZE + audioData.length];
+        data[0] = 'V';
+        data[1] = 'B';
+        data[2] = 'A';
+        data[3] = 'N';
+        data[4] = (byte) (protocol.value | sampleRate.index);
+        data[5] = (byte) (samplesPerFrame - 1);
+        data[6] = (byte) (channels - 1);
+        data[7] = (byte) (codec.value | bitResolution.index);
+        byte[] name = streamName.getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(name, 0, data, 8, Math.min(name.length, 16));
+        ByteBuffer.wrap(data, 24, 4).order(ByteOrder.LITTLE_ENDIAN).putInt((int) frameNumber);
+        System.arraycopy(audioData, 0, data, HEADER_SIZE, audioData.length);
+        return data;
     }
 
     public static VbanPacket deserialize(byte[] data, int length) {
