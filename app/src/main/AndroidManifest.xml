@@ -29,7 +29,7 @@
             </intent-filter>
         </activity>
         <service
-                android:name=".VbanService"
+                android:name=".VbanReceiveService"
                 android:exported="false"
                 android:foregroundServiceType="mediaPlayback"/>
         <service

@@ -18,6 +18,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
+    public static final int DEFAULT_PORT = 6980;
+
     private static MainActivity instance;
     private static boolean lastReceivingRunning;
     private static VbanPacket lastPacket;
@@ -40,16 +42,16 @@ public class MainActivity extends AppCompatActivity {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
 
-        ((EditText) findViewById(R.id.receive_port)).setText(String.valueOf(
-                getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", VbanService.DEFAULT_PORT)));
+        ((EditText) findViewById(R.id.receive_port)).setText(
+                String.valueOf(getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", DEFAULT_PORT)));
         ((EditText) findViewById(R.id.send_ip)).setText(
                 getSharedPreferences("vban", MODE_PRIVATE).getString("sendIp", ""));
-        ((EditText) findViewById(R.id.send_port)).setText(String.valueOf(
-                getSharedPreferences("vban", MODE_PRIVATE).getInt("sendPort", VbanService.DEFAULT_PORT)));
+        ((EditText) findViewById(R.id.send_port)).setText(
+                String.valueOf(getSharedPreferences("vban", MODE_PRIVATE).getInt("sendPort", DEFAULT_PORT)));
 
         render();
         findViewById(R.id.receive_toggle).setOnClickListener(v -> {
-            if (lastReceivingRunning) stopService(new Intent(this, VbanService.class));
+            if (lastReceivingRunning) stopService(new Intent(this, VbanReceiveService.class));
             else {
                 String text = ((EditText) findViewById(R.id.receive_port)).getText().toString();
                 int port = text.isEmpty() ? 0 : Integer.parseInt(text);
@@ -58,7 +60,7 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 getSharedPreferences("vban", MODE_PRIVATE).edit().putInt("receivePort", port).apply();
-                ContextCompat.startForegroundService(this, new Intent(this, VbanService.class));
+                ContextCompat.startForegroundService(this, new Intent(this, VbanReceiveService.class));
             }
         });
 
@@ -115,7 +117,7 @@ public class MainActivity extends AppCompatActivity {
         instance.runOnUiThread(() -> {
             instance.findViewById(R.id.receive_port).setEnabled(!lastReceivingRunning);
             ((Button) instance.findViewById(R.id.receive_toggle)).setText(
-                    lastReceivingRunning ? R.string.stop_listening : R.string.start_listening);
+                    lastReceivingRunning ? R.string.stop_receiving : R.string.start_receiving);
             ((TextView) instance.findViewById(R.id.receive_info_source)).setText(lastPacket == null ? "-" : lastSource);
             ((TextView) instance.findViewById(R.id.receive_info_stream)).setText(
                     lastPacket == null ? "-" : lastPacket.streamName);

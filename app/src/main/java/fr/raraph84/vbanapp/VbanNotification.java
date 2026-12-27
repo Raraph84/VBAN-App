@@ -46,7 +46,7 @@ public class VbanNotification {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         PendingIntent toggleIntent = PendingIntent.getService(service, 1,
-                new Intent(service, VbanService.class).setAction(ACTION_TOGGLE_PAUSE),
+                new Intent(service, VbanReceiveService.class).setAction(ACTION_TOGGLE_PAUSE),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Action action = new Notification.Action.Builder(Icon.createWithResource(service,

@@ -11,9 +11,7 @@ import android.util.Log;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 
-public class VbanService extends Service {
-    public static final int DEFAULT_PORT = 6980;
-
+public class VbanReceiveService extends Service {
     private DatagramSocket socket;
     private AudioTrack track;
     private VbanNotification notification;
@@ -34,9 +32,9 @@ public class VbanService extends Service {
 
             try {
                 socket = new DatagramSocket(
-                        getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", DEFAULT_PORT));
+                        getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", MainActivity.DEFAULT_PORT));
             } catch (Exception e) {
-                MainActivity.toast(R.string.port_unavailable);
+                MainActivity.toast(R.string.receive_port_unavailable);
                 stopSelf();
                 return;
             }
