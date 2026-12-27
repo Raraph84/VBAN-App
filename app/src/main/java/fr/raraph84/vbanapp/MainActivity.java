@@ -63,10 +63,13 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.send_toggle).setOnClickListener(v -> {
-            if (lastSendingRunning) {
-                lastSendingRunning = false;
-                render();
-            } else {
+            if (lastSendingRunning) stopService(new Intent(this, VbanSendService.class));
+            else {
+                if (ContextCompat.checkSelfPermission(this,
+                        Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+                    return;
+                }
                 String ip = ((EditText) findViewById(R.id.send_ip)).getText().toString();
                 String text = ((EditText) findViewById(R.id.send_port)).getText().toString();
                 int port = text.isEmpty() ? 0 : Integer.parseInt(text);
@@ -80,8 +83,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 getSharedPreferences("vban", MODE_PRIVATE).edit().putString("sendIp", ip).putInt("sendPort", port)
                         .apply();
-                lastSendingRunning = true;
-                render();
+                ContextCompat.startForegroundService(this, new Intent(this, VbanSendService.class));
             }
         });
     }
@@ -99,6 +101,12 @@ public class MainActivity extends AppCompatActivity {
         lastReceivingRunning = running;
         lastPacket = packet;
         lastSource = source;
+        render();
+    }
+
+    public static void updateSender(boolean running) {
+        if (running == lastSendingRunning) return;
+        lastSendingRunning = running;
         render();
     }
 
