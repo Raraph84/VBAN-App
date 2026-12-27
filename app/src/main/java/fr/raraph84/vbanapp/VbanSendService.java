@@ -41,14 +41,18 @@ public class VbanSendService extends Service {
             return;
         }
 
-        int bufferSize = AudioRecord.getMinBufferSize(48000, AudioFormat.CHANNEL_IN_STEREO,
-                AudioFormat.ENCODING_PCM_16BIT);
-        record = new AudioRecord(MediaRecorder.AudioSource.MIC, 48000, AudioFormat.CHANNEL_IN_STEREO,
-                AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-        record.startRecording();
-
+        int sampleRate = getSharedPreferences("vban", MODE_PRIVATE).getInt("sendSampleRate", 48000);
+        VbanPacket.BitResolution resolution = VbanPacket.BitResolution.valueOf(
+                getSharedPreferences("vban", MODE_PRIVATE).getString("sendResolution", "INT_16"));
+        String stream = getSharedPreferences("vban", MODE_PRIVATE).getString("sendStream", "Stream1");
         String ip = getSharedPreferences("vban", MODE_PRIVATE).getString("sendIp", "");
         int port = getSharedPreferences("vban", MODE_PRIVATE).getInt("sendPort", MainActivity.DEFAULT_PORT);
+
+        int bufferSize = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_STEREO,
+                resolution.androidEncoding);
+        record = new AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, AudioFormat.CHANNEL_IN_STEREO,
+                resolution.androidEncoding, bufferSize);
+        record.startRecording();
 
         new Thread(() -> {
             try {
@@ -63,9 +67,9 @@ public class VbanSendService extends Service {
                         int length = Math.min(1024, read - offset);
                         byte[] audioData = new byte[length];
                         System.arraycopy(buffer, offset, audioData, 0, length);
-                        VbanPacket packet = new VbanPacket(VbanPacket.SampleRate.SR_48000, length / 4, 2,
-                                VbanPacket.BitResolution.INT_16, VbanPacket.Protocol.AUDIO, VbanPacket.Codec.PCM,
-                                "Stream1", frameNumber++, audioData);
+                        VbanPacket packet = new VbanPacket(VbanPacket.SampleRate.fromHz(sampleRate),
+                                length / (2 * resolution.bytesPerSample), 2, resolution, VbanPacket.Protocol.AUDIO,
+                                VbanPacket.Codec.PCM, stream, frameNumber++, audioData);
                         byte[] serialized = packet.serialize();
                         socket.send(new DatagramPacket(serialized, serialized.length, address, port));
                     }

@@ -5,10 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.widget.*;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -16,6 +13,10 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class MainActivity extends AppCompatActivity {
     public static final int DEFAULT_PORT = 6980;
@@ -48,6 +49,28 @@ public class MainActivity extends AppCompatActivity {
                 getSharedPreferences("vban", MODE_PRIVATE).getString("sendIp", ""));
         ((EditText) findViewById(R.id.send_port)).setText(
                 String.valueOf(getSharedPreferences("vban", MODE_PRIVATE).getInt("sendPort", DEFAULT_PORT)));
+        ((EditText) findViewById(R.id.send_stream)).setText(
+                getSharedPreferences("vban", MODE_PRIVATE).getString("sendStream", "Stream1"));
+
+        List<String> sampleRateNames = Arrays.stream(VbanPacket.SampleRate.values()).map(sr -> String.valueOf(sr.hz))
+                .collect(Collectors.toList());
+        Spinner sampleRate = findViewById(R.id.send_sample_rate);
+        ArrayAdapter<String> sampleRateAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
+                sampleRateNames);
+        sampleRateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        sampleRate.setAdapter(sampleRateAdapter);
+        sampleRate.setSelection(sampleRateNames.indexOf(
+                String.valueOf(getSharedPreferences("vban", MODE_PRIVATE).getInt("sendSampleRate", 48000))));
+
+        List<String> resolutionNames = Arrays.stream(VbanPacket.BitResolution.values())
+                .filter(r -> r.androidEncoding != -1).map(Enum::name).collect(Collectors.toList());
+        Spinner resolution = findViewById(R.id.send_resolution);
+        ArrayAdapter<String> resolutionAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
+                resolutionNames);
+        resolutionAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        resolution.setAdapter(resolutionAdapter);
+        resolution.setSelection(resolutionNames.indexOf(
+                getSharedPreferences("vban", MODE_PRIVATE).getString("sendResolution", "INT_16")));
 
         render();
         findViewById(R.id.receive_toggle).setOnClickListener(v -> {
@@ -83,8 +106,13 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
                     return;
                 }
+                String stream = ((EditText) findViewById(R.id.send_stream)).getText().toString();
+                int sendSampleRate = Integer.parseInt(
+                        ((Spinner) findViewById(R.id.send_sample_rate)).getSelectedItem().toString());
+                String sendResolution = ((Spinner) findViewById(R.id.send_resolution)).getSelectedItem().toString();
                 getSharedPreferences("vban", MODE_PRIVATE).edit().putString("sendIp", ip).putInt("sendPort", port)
-                        .apply();
+                        .putString("sendStream", stream).putInt("sendSampleRate", sendSampleRate)
+                        .putString("sendResolution", sendResolution).apply();
                 ContextCompat.startForegroundService(this, new Intent(this, VbanSendService.class));
             }
         });
@@ -129,6 +157,9 @@ public class MainActivity extends AppCompatActivity {
                     lastPacket == null ? "-" : String.valueOf(lastPacket.channels));
             instance.findViewById(R.id.send_ip).setEnabled(!lastSendingRunning);
             instance.findViewById(R.id.send_port).setEnabled(!lastSendingRunning);
+            instance.findViewById(R.id.send_stream).setEnabled(!lastSendingRunning);
+            instance.findViewById(R.id.send_sample_rate).setEnabled(!lastSendingRunning);
+            instance.findViewById(R.id.send_resolution).setEnabled(!lastSendingRunning);
             ((Button) instance.findViewById(R.id.send_toggle)).setText(
                     lastSendingRunning ? R.string.stop_sending : R.string.start_sending);
         });

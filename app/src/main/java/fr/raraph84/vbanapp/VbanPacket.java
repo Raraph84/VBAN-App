@@ -102,6 +102,13 @@ public class VbanPacket {
             }
             return null;
         }
+
+        public static SampleRate fromHz(int hz) {
+            for (SampleRate sr : values()) {
+                if (sr.hz == hz) return sr;
+            }
+            return null;
+        }
     }
 
     public enum BitResolution {
