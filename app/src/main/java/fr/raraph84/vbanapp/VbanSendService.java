@@ -11,8 +11,13 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+
 public class VbanSendService extends Service {
     private AudioRecord record;
+    private DatagramSocket socket;
 
     @Override
     public void onCreate() {
@@ -42,22 +47,31 @@ public class VbanSendService extends Service {
                 AudioFormat.ENCODING_PCM_16BIT, bufferSize);
         record.startRecording();
 
+        String ip = getSharedPreferences("vban", MODE_PRIVATE).getString("sendIp", "");
+        int port = getSharedPreferences("vban", MODE_PRIVATE).getInt("sendPort", MainActivity.DEFAULT_PORT);
+
         new Thread(() -> {
-            byte[] buffer = new byte[bufferSize];
-            long frameNumber = 0;
-            while (record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-                int read = record.read(buffer, 0, buffer.length);
-                if (read <= 0) continue;
-                for (int offset = 0; offset < read; offset += 1024) {
-                    int length = Math.min(1024, read - offset);
-                    byte[] audioData = new byte[length];
-                    System.arraycopy(buffer, offset, audioData, 0, length);
-                    VbanPacket packet = new VbanPacket(VbanPacket.SampleRate.SR_48000, length / 4, 2,
-                            VbanPacket.BitResolution.INT_16, VbanPacket.Protocol.AUDIO, VbanPacket.Codec.PCM,
-                            "VBAN-App", frameNumber++, audioData);
-                    byte[] serialized = packet.serialize();
-                    Log.d("VBAN", "Serialized packet (" + serialized.length + " bytes)");
+            try {
+                InetAddress address = InetAddress.getByName(ip);
+                socket = new DatagramSocket();
+                byte[] buffer = new byte[bufferSize];
+                long frameNumber = 0;
+                while (record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                    int read = record.read(buffer, 0, buffer.length);
+                    if (read <= 0) continue;
+                    for (int offset = 0; offset < read; offset += 1024) {
+                        int length = Math.min(1024, read - offset);
+                        byte[] audioData = new byte[length];
+                        System.arraycopy(buffer, offset, audioData, 0, length);
+                        VbanPacket packet = new VbanPacket(VbanPacket.SampleRate.SR_48000, length / 4, 2,
+                                VbanPacket.BitResolution.INT_16, VbanPacket.Protocol.AUDIO, VbanPacket.Codec.PCM,
+                                "Stream1", frameNumber++, audioData);
+                        byte[] serialized = packet.serialize();
+                        socket.send(new DatagramPacket(serialized, serialized.length, address, port));
+                    }
                 }
+            } catch (Exception e) {
+                Log.e("VBAN", "error", e);
             }
         }).start();
     }
@@ -75,6 +89,7 @@ public class VbanSendService extends Service {
             record.stop();
             record.release();
         }
+        if (socket != null) socket.close();
     }
 
     @Override
