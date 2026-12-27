@@ -44,6 +44,10 @@ public class MainActivity extends AppCompatActivity {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
 
+        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(this,
+                Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED)
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK}, 2);
+
         ((EditText) findViewById(R.id.receive_port)).setText(
                 String.valueOf(getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", DEFAULT_PORT)));
         ((EditText) findViewById(R.id.send_ip)).setText(
