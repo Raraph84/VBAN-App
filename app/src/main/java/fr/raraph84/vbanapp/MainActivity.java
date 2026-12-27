@@ -60,6 +60,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    public static void toast(int res) {
+        if (instance == null) return;
+        instance.runOnUiThread(() -> Toast.makeText(instance, res, Toast.LENGTH_SHORT).show());
+    }
+
     public static void updateReceiver(boolean running, VbanPacket packet, String source) {
         boolean samePacket = packet == null ? lastPacket == null : lastPacket != null && source.equals(
                 lastSource) && lastPacket.sampleRate == packet.sampleRate && lastPacket.channels == packet.channels && lastPacket.bitResolution == packet.bitResolution && lastPacket.streamName.equals(

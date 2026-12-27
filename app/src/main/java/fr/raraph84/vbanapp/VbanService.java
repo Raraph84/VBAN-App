@@ -35,6 +35,13 @@ public class VbanService extends Service {
             try {
                 socket = new DatagramSocket(
                         getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", DEFAULT_PORT));
+            } catch (Exception e) {
+                MainActivity.toast(R.string.port_unavailable);
+                stopSelf();
+                return;
+            }
+
+            try {
                 byte[] buffer = new byte[1500];
                 while (!socket.isClosed()) {
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
