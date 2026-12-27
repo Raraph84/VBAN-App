@@ -12,7 +12,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 
 public class VbanService extends Service {
-    private static final int PORT = 6980;
+    public static final int PORT = 6980;
 
     private DatagramSocket socket;
     private AudioTrack track;
@@ -22,6 +22,7 @@ public class VbanService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        MainActivity.updateReceiver(true, null, null);
 
         notification = new VbanNotification(this, () -> setPaused(false), () -> setPaused(true));
         startForeground(1, notification.build());
@@ -41,6 +42,9 @@ public class VbanService extends Service {
                     VbanPacket vban = VbanPacket.deserialize(packet.getData(), packet.getLength());
                     if (vban == null) continue;
                     if (vban.protocol != VbanPacket.Protocol.AUDIO || vban.codec != VbanPacket.Codec.PCM) continue;
+
+                    MainActivity.updateReceiver(true, vban,
+                            packet.getAddress().getHostAddress() + ":" + packet.getPort());
 
                     int encoding = vban.bitResolution.androidEncoding;
                     VbanPacket.ChannelLayout layout = VbanPacket.ChannelLayout.fromChannels(vban.channels);
@@ -97,6 +101,7 @@ public class VbanService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        MainActivity.updateReceiver(false, null, null);
         if (socket != null) socket.close();
         notification.release();
     }
