@@ -16,6 +16,7 @@ public class VbanReceiveService extends Service {
     private AudioTrack track;
     private VbanNotification notification;
     private volatile boolean paused;
+    private volatile boolean destroyed;
 
     @Override
     public void onCreate() {
@@ -49,6 +50,7 @@ public class VbanReceiveService extends Service {
                     if (vban == null) continue;
                     if (vban.protocol != VbanPacket.Protocol.AUDIO || vban.codec != VbanPacket.Codec.PCM) continue;
 
+                    if (destroyed) break;
                     MainActivity.updateReceiver(true, vban,
                             packet.getAddress().getHostAddress() + ":" + packet.getPort());
 
@@ -108,6 +110,7 @@ public class VbanReceiveService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        destroyed = true;
         MainActivity.updateReceiver(false, null, null);
         if (socket != null) socket.close();
         notification.release();

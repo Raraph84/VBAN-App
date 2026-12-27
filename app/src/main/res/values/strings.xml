@@ -4,8 +4,8 @@
     <string name="port">UDP port</string>
     <string name="invalid_port">Invalid port</string>
     <string name="receive_port_unavailable">Cannot listen on port</string>
-    <string name="start_receiving">Start listening</string>
-    <string name="stop_receiving">Stop listening</string>
+    <string name="start_receiving">Start receiving</string>
+    <string name="stop_receiving">Stop receiving</string>
     <string name="source">Source</string>
     <string name="encoding">Encoding</string>
     <string name="sample_rate">Sample rate</string>
