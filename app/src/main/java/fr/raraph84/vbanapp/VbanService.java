@@ -34,13 +34,10 @@ public class VbanService extends Service {
                 .setContentText("Receiving audio").setSmallIcon(android.R.drawable.ic_media_play).build());
 
         new Thread(() -> {
-            AudioTrack track = new AudioTrack.Builder().setAudioAttributes(
-                            new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(
-                            new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(44100)
-                                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()).setBufferSizeInBytes(4096)
-                    .setTransferMode(AudioTrack.MODE_STREAM).build();
-            track.play();
+            AudioTrack track = null;
+            int trackEncoding = 0;
+            int trackSampleRate = 0;
+            int trackChannelMask = 0;
 
             try (DatagramSocket socket = new DatagramSocket(PORT)) {
                 byte[] buffer = new byte[1500];
@@ -51,18 +48,39 @@ public class VbanService extends Service {
                     VbanPacket vban = VbanPacket.deserialize(packet.getData(), packet.getLength());
                     if (vban == null) continue;
                     if (vban.protocol != VbanPacket.Protocol.AUDIO || vban.codec != VbanPacket.Codec.PCM) continue;
-                    if (vban.sampleRate != VbanPacket.SampleRate.SR_44100 || vban.channels != 2 || vban.bitResolution != VbanPacket.BitResolution.INT_16)
-                        continue;
 
-                    short[] pcm = new short[vban.audioData.length / 2];
-                    for (int i = 0; i < pcm.length; i++) {
-                        pcm[i] = (short) ((vban.audioData[i * 2] & 0xFF) | (vban.audioData[i * 2 + 1] << 8));
+                    int encoding = vban.bitResolution.androidEncoding;
+                    VbanPacket.ChannelLayout layout = VbanPacket.ChannelLayout.fromChannels(vban.channels);
+                    if (encoding == -1 || layout == null) continue;
+                    int channelMask = layout.androidChannelMask;
+                    int sampleRate = vban.sampleRate.hz;
+
+                    if (track == null || encoding != trackEncoding || sampleRate != trackSampleRate || channelMask != trackChannelMask) {
+                        if (track != null) {
+                            track.stop();
+                            track.release();
+                        }
+                        track = new AudioTrack.Builder().setAudioAttributes(
+                                        new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(
+                                        new AudioFormat.Builder().setEncoding(encoding).setSampleRate(sampleRate)
+                                                .setChannelMask(channelMask).build()).setBufferSizeInBytes(4096)
+                                .setTransferMode(AudioTrack.MODE_STREAM).build();
+                        track.play();
+                        trackEncoding = encoding;
+                        trackSampleRate = sampleRate;
+                        trackChannelMask = channelMask;
                     }
 
-                    track.write(pcm, 0, pcm.length);
+                    track.write(vban.audioData, 0, vban.audioData.length);
                 }
             } catch (Exception e) {
                 Log.e("VBAN", "error", e);
+            } finally {
+                if (track != null) {
+                    track.stop();
+                    track.release();
+                }
             }
         }).start();
     }

@@ -1,5 +1,7 @@
 package fr.raraph84.vbanapp;
 
+import android.media.AudioFormat;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -86,20 +88,43 @@ public class VbanPacket {
     }
 
     public enum BitResolution {
-        INT_8(0, 1), INT_16(1, 2), INT_24(2, 3), INT_32(3, 4), FLOAT_32(4, 4), FLOAT_64(5, 8), INT_12(6, 2),
-        INT_10(7, 2);
+        INT_8(0, 1, AudioFormat.ENCODING_PCM_8BIT), INT_16(1, 2, AudioFormat.ENCODING_PCM_16BIT), INT_24(2, 3, -1),
+        INT_32(3, 4, AudioFormat.ENCODING_PCM_32BIT), FLOAT_32(4, 4, AudioFormat.ENCODING_PCM_FLOAT),
+        FLOAT_64(5, 8, -1), INT_12(6, 2, -1), INT_10(7, 2, -1);
 
         public final int index;
         public final int bytesPerSample;
+        public final int androidEncoding;
 
-        BitResolution(int index, int bytesPerSample) {
+        BitResolution(int index, int bytesPerSample, int androidEncoding) {
             this.index = index;
             this.bytesPerSample = bytesPerSample;
+            this.androidEncoding = androidEncoding;
         }
 
         public static BitResolution fromIndex(int index) {
             for (BitResolution br : values()) {
                 if (br.index == index) return br;
+            }
+            return null;
+        }
+    }
+
+    public enum ChannelLayout {
+        MONO(1, AudioFormat.CHANNEL_OUT_MONO), STEREO(2, AudioFormat.CHANNEL_OUT_STEREO),
+        SURROUND_5_1(6, AudioFormat.CHANNEL_OUT_5POINT1), SURROUND_7_1(8, AudioFormat.CHANNEL_OUT_7POINT1_SURROUND);
+
+        public final int channels;
+        public final int androidChannelMask;
+
+        ChannelLayout(int channels, int androidChannelMask) {
+            this.channels = channels;
+            this.androidChannelMask = androidChannelMask;
+        }
+
+        public static ChannelLayout fromChannels(int channels) {
+            for (ChannelLayout layout : values()) {
+                if (layout.channels == channels) return layout;
             }
             return null;
         }
