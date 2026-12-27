@@ -15,6 +15,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -52,7 +53,8 @@ public class MainActivity extends AppCompatActivity {
         ((EditText) findViewById(R.id.send_stream)).setText(
                 getSharedPreferences("vban", MODE_PRIVATE).getString("sendStream", "Stream1"));
 
-        List<String> sampleRateNames = Arrays.stream(VbanPacket.SampleRate.values()).map(sr -> String.valueOf(sr.hz))
+        List<String> sampleRateNames = Arrays.stream(VbanPacket.SampleRate.values())
+                .sorted(Comparator.comparingInt(a -> a.hz)).map(sr -> String.valueOf(sr.hz))
                 .collect(Collectors.toList());
         Spinner sampleRate = findViewById(R.id.send_sample_rate);
         ArrayAdapter<String> sampleRateAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,

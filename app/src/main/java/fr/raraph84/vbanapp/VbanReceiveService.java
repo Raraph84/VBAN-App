@@ -63,11 +63,12 @@ public class VbanReceiveService extends Service {
                             track.stop();
                             track.release();
                         }
+                        int minBufferSize = AudioTrack.getMinBufferSize(sampleRate, channelMask, encoding);
                         track = new AudioTrack.Builder().setAudioAttributes(
                                         new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                                                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).setAudioFormat(
                                         new AudioFormat.Builder().setEncoding(encoding).setSampleRate(sampleRate)
-                                                .setChannelMask(channelMask).build()).setBufferSizeInBytes(4096)
+                                                .setChannelMask(channelMask).build()).setBufferSizeInBytes(minBufferSize)
                                 .setTransferMode(AudioTrack.MODE_STREAM).build();
                         if (paused) track.pause();
                         else track.play();
