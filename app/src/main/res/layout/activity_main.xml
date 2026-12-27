@@ -28,12 +28,25 @@
                     android:text="@string/reception_title"
                     android:textSize="18sp"
                     android:textStyle="bold"/>
-            <TextView
-                    android:id="@+id/port"
-                    android:layout_width="wrap_content"
+            <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="?android:attr/textColorSecondary"/>
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                <TextView
+                        android:layout_width="96dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/port"
+                        android:textColor="?android:attr/textColorSecondary"/>
+                <EditText
+                        android:id="@+id/port"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:inputType="number"
+                        android:maxLength="5"/>
+            </LinearLayout>
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

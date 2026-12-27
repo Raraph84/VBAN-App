@@ -12,7 +12,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 
 public class VbanService extends Service {
-    public static final int PORT = 6980;
+    public static final int DEFAULT_PORT = 6980;
 
     private DatagramSocket socket;
     private AudioTrack track;
@@ -33,7 +33,8 @@ public class VbanService extends Service {
             int trackChannelMask = 0;
 
             try {
-                socket = new DatagramSocket(PORT);
+                socket = new DatagramSocket(
+                        getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", DEFAULT_PORT));
                 byte[] buffer = new byte[1500];
                 while (!socket.isClosed()) {
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);

@@ -2,11 +2,14 @@ package fr.raraph84.vbanapp;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -37,13 +40,23 @@ public class MainActivity extends AppCompatActivity {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
 
-        ((TextView) findViewById(R.id.port)).setText(getString(R.string.listening_port, VbanService.PORT));
+        ((EditText) findViewById(R.id.port)).setText(String.valueOf(
+                getSharedPreferences("vban", MODE_PRIVATE).getInt("receivePort", VbanService.DEFAULT_PORT)));
 
         Button toggle = findViewById(R.id.toggle);
         render();
         toggle.setOnClickListener(v -> {
             if (lastRunning) stopService(new Intent(this, VbanService.class));
-            else ContextCompat.startForegroundService(this, new Intent(this, VbanService.class));
+            else {
+                String text = ((EditText) findViewById(R.id.port)).getText().toString();
+                int port = text.isEmpty() ? 0 : Integer.parseInt(text);
+                if (port < 1 || port > 65535) {
+                    Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                getSharedPreferences("vban", MODE_PRIVATE).edit().putInt("receivePort", port).apply();
+                ContextCompat.startForegroundService(this, new Intent(this, VbanService.class));
+            }
         });
     }
 
@@ -61,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
     private static void render() {
         if (instance == null) return;
         instance.runOnUiThread(() -> {
+            ((EditText) instance.findViewById(R.id.port)).setEnabled(!lastRunning);
             ((Button) instance.findViewById(R.id.toggle)).setText(
                     lastRunning ? R.string.stop_listening : R.string.start_listening);
             ((TextView) instance.findViewById(R.id.info_source)).setText(lastPacket == null ? "-" : lastSource);
