@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">VBAN</string>
+    <string name="listening">Listening for VBAN audio on UDP port 6980</string>
 </resources>
