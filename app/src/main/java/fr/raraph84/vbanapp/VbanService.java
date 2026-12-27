@@ -1,39 +1,30 @@
 package fr.raraph84.vbanapp;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
-import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
-import androidx.core.app.NotificationCompat;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 
 public class VbanService extends Service {
     private static final int PORT = 6980;
-    private static final String CHANNEL_ID = "vban";
 
     private DatagramSocket socket;
     private AudioTrack track;
+    private VbanNotification notification;
+    private volatile boolean paused;
 
     @Override
     public void onCreate() {
         super.onCreate();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(
-                    new NotificationChannel(CHANNEL_ID, "VBAN", NotificationManager.IMPORTANCE_LOW));
-        }
-
-        startForeground(1, new NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle("VBAN")
-                .setContentText("Receiving audio").setSmallIcon(android.R.drawable.ic_media_play).build());
+        notification = new VbanNotification(this, () -> setPaused(false), () -> setPaused(true));
+        startForeground(1, notification.build());
 
         new Thread(() -> {
             int trackEncoding = 0;
@@ -68,13 +59,14 @@ public class VbanService extends Service {
                                         new AudioFormat.Builder().setEncoding(encoding).setSampleRate(sampleRate)
                                                 .setChannelMask(channelMask).build()).setBufferSizeInBytes(4096)
                                 .setTransferMode(AudioTrack.MODE_STREAM).build();
-                        track.play();
+                        if (paused) track.pause();
+                        else track.play();
                         trackEncoding = encoding;
                         trackSampleRate = sampleRate;
                         trackChannelMask = channelMask;
                     }
 
-                    track.write(vban.audioData, 0, vban.audioData.length);
+                    if (!paused) track.write(vban.audioData, 0, vban.audioData.length);
                 }
             } catch (Exception e) {
                 if (socket == null || !socket.isClosed()) Log.e("VBAN", "error", e);
@@ -88,9 +80,25 @@ public class VbanService extends Service {
     }
 
     @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && VbanNotification.ACTION_TOGGLE_PAUSE.equals(intent.getAction())) setPaused(!paused);
+        return START_STICKY;
+    }
+
+    private void setPaused(boolean value) {
+        paused = value;
+        if (track != null) {
+            if (paused) track.pause();
+            else track.play();
+        }
+        notification.setPaused(paused);
+    }
+
+    @Override
     public void onDestroy() {
         super.onDestroy();
         if (socket != null) socket.close();
+        notification.release();
     }
 
     @Override
