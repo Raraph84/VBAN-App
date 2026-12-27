@@ -2,6 +2,7 @@ package fr.raraph84.vbanapp;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Button;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -10,6 +11,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
+    private boolean listening;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,6 +24,12 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        ContextCompat.startForegroundService(this, new Intent(this, VbanService.class));
+        Button toggle = findViewById(R.id.toggle);
+        toggle.setOnClickListener(v -> {
+            if (listening) stopService(new Intent(this, VbanService.class));
+            else ContextCompat.startForegroundService(this, new Intent(this, VbanService.class));
+            listening = !listening;
+            toggle.setText(listening ? R.string.stop_listening : R.string.start_listening);
+        });
     }
 }

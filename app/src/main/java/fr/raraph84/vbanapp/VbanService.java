@@ -16,9 +16,11 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 
 public class VbanService extends Service {
-
     private static final int PORT = 6980;
     private static final String CHANNEL_ID = "vban";
+
+    private DatagramSocket socket;
+    private AudioTrack track;
 
     @Override
     public void onCreate() {
@@ -34,14 +36,14 @@ public class VbanService extends Service {
                 .setContentText("Receiving audio").setSmallIcon(android.R.drawable.ic_media_play).build());
 
         new Thread(() -> {
-            AudioTrack track = null;
             int trackEncoding = 0;
             int trackSampleRate = 0;
             int trackChannelMask = 0;
 
-            try (DatagramSocket socket = new DatagramSocket(PORT)) {
+            try {
+                socket = new DatagramSocket(PORT);
                 byte[] buffer = new byte[1500];
-                while (true) {
+                while (!socket.isClosed()) {
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                     socket.receive(packet);
 
@@ -75,7 +77,7 @@ public class VbanService extends Service {
                     track.write(vban.audioData, 0, vban.audioData.length);
                 }
             } catch (Exception e) {
-                Log.e("VBAN", "error", e);
+                if (socket == null || !socket.isClosed()) Log.e("VBAN", "error", e);
             } finally {
                 if (track != null) {
                     track.stop();
@@ -83,6 +85,12 @@ public class VbanService extends Service {
                 }
             }
         }).start();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (socket != null) socket.close();
     }
 
     @Override
